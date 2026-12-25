@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,
+maximum-scale=1,user-scalable=no">
+<title>Aethelion · Mundo</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#12081f;color:#e8dcc3;
+font-family:Georgia,serif;overflow:hidden}
+#hud{position:fixed;top:0;left:0;right:0;padding:8px 10px;z-index:5;
+background:linear-gradient(rgba(10,3,20,.92),rgba(10,3,20,.55))}
+#hud b{color:#ffd9a0}
+.barra{height:13px;background:rgba(0,0,0,.7);border:1px solid #8a5a33;
+border-radius:7px;overflow:hidden;margin:4px 0}
+.barra div{height:100%;transition:width .25s}
+#vida{background:linear-gradient(90deg,#c62828,#ef5350)}
+#corr{background:linear-gradient(90deg,#6a1b9a,#e040fb)}
+#zona{color:#c39bff;font-style:italic}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:8px;
+background:linear-gradient(rgba(10,3,20,.55),rgba(10,3,20,.95));
+font-size:13px}
+.slots{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0}
+.slot{min-width:38px;height:38px;padding:2px;text-align:center;
+background:rgba(0,0,0,.55);border:2px solid #5d4630;border-radius:7px;
+font-size:19px;line-height:1.15}
+.slot small{display:block;font-size:8px;color:#cbbd9d}
+.seguro{border-color:#ffb300}
+#aviso{position:fixed;top:118px;left:0;right:0;text-align:center;
+z-index:6;font-size:19px;color:#ffe9c4;text-shadow:0 2px 6px #000;
+pointer-events:none}
+button{background:linear-gradient(180deg,#6d4c2f,#3e2723);color:#ffe9c4;
+border:2px solid #ffb300;border-radius:8px;padding:7px 12px;
+font-family:Georgia,serif;font-weight:bold}
+</style></head><body>
+<div id="hud"></div><div id="aviso"></div>
+<canvas id="cv"></canvas><div id="panel"></div>
+<script>
+const cuenta=localStorage.getItem('aethelion_sesion');
+const clave='aethelion_pj_'+cuenta;
+let pj=null;try{pj=JSON.parse(localStorage.getItem(clave))}catch(e){}
+if(!cuenta||!pj)location.href='index.html';
+const RAZA={humano:'🧑',elfo:'🧝',enano:'🧔',orco:'👹',
+nomuerto:'💀',automata:'🤖'};
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H;function tamaño(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+tamaño();addEventListener('resize',tamaño);
+const MUNDO={ancho:2400,alto:1400,campamento:520};
+let vidaMax=100+(pj.raza==='enano'?30:0);
+let jugador={x:220,y:700,vida:vidaMax,corr:0,oro:pj.oro||0,
+equipo:{arma:'🗡️ Daga oxidada',armadura:'🧥 Ropa de saqueador'},
+segura:[],mochila:[],dir:1,paso:0,ataque:0};
+let cam={x:0,y:0},teclas={},toque=null,botinSuelo=null;
+const NOMBRES=[['🏺','Reliquia',60],['💎','Gema corrupta',90],
+['⚙️','Engranaje antiguo',35],['📜','Plano perdido',75],
+['🪙','Bolsa de oro',45],['🔮','Orbe violeta',120],
+['⚔️','Espada rota',55],['👑','Corona menor',180]];
+let cofres=[],guardianes=[];
+function azar(a,b){return a+Math.random()*(b-a)}
+function nuevoCofre(){cofres.push({
+x:azar(MUNDO.campamento+150,MUNDO.ancho-100),
+y:azar(100,MUNDO.alto-100),abierto:false})}
+function nuevoGuardian(){guardianes.push({
+x:azar(MUNDO.campamento+300,MUNDO.ancho-100),
+y:azar(100,MUNDO.alto-100),vida:70,dir:1,paso:azar(0,9),
+golpe:0,flash:0})}
+for(let i=0;i<14;i++)nuevoCofre();
+for(let i=0;i<9;i++)nuevoGuardian();
+addEventListener('keydown',e=>teclas[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>teclas[e.key.toLowerCase()]=false);
+cv.addEventListener('touchstart',e=>{toque=e.touches[0]},{passive:true});
+cv.addEventListener('touchmove',e=>{toque=e.touches[0]},{passive:true});
+cv.addEventListener('touchend',()=>toque=null);
+cv.addEventListener('mousedown',e=>toque=e);
+cv.addEventListener('mousemove',e=>{if(toque)toque=e});
+addEventListener('mouseup',()=>toque=null);
+let avisoT=0;
+function avisar(t){document.getElementById('aviso').textContent=t;
+avisoT=Date.now()+2600}
+function guardar(){pj.oro=jugador.oro;
+localStorage.setItem(clave,JSON.stringify(pj))}
+function distancia(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function enCampamento(){return jugador.x<MUNDO.campamento}
+function morir(){
+let pierdeEquipo=jugador.corr>60;
+let botin=[...jugador.mochila];
+if(pierdeEquipo&&jugador.equipo.arma){
+botin.push({icono:'⚔️',nombre:jugador.equipo.arma,valor:100});
+botin.push({icono:'🛡️',nombre:jugador.equipo.armadura,valor:100});
+jugador.equipo={arma:null,armadura:null}}
+if(botin.length)botinSuelo={x:jugador.x,y:jugador.y,items:botin};
+jugador.mochila=[];jugador.vida=vidaMax;jugador.corr=0;
+jugador.x=220;jugador.y=700;
+avisar(pierdeEquipo?'💀 Moriste corrupto: perdiste hasta el equipo'
+:'💀 Moriste: tu botín quedó en las ruinas')}
+function vender(){
+if(!enCampamento()){avisar('Solo podés vender en el campamento');return}
+let total=0;
+[...jugador.mochila,...jugador.segura].forEach(i=>total+=i.valor);
+if(pj.raza==='humano')total=Math.round(total*1.2);
+jugador.oro+=total;jugador.mochila=[];jugador.segura=[];
+guardar();avisar('🪙 Vendiste todo por '+total+' de oro')}
+function asegurar(i){
+let max=pj.raza==='automata'?9:8;
+if(jugador.segura.length>=max){avisar('Mochila sellada llena');return}
+jugador.segura.push(jugador.mochila.splice(i,1)[0]);dibujarPanel()}
+function dibujarPanel(){
+let max=pj.raza==='automata'?9:8;
+let seg=jugador.segura.map(i=>
+`<div class="slot seguro">${i.icono}<small>${i.valor}</small></div>`).join('');
+for(let i=jugador.segura.length;i<max;i++)
+seg+='<div class="slot seguro"></div>';
+let moc=jugador.mochila.map((i,n)=>
+`<div class="slot" onclick="asegurar(${n})">${i.icono}
+<small>${i.valor}</small></div>`).join('')||'<span>vacía</span>';
+document.getElementById('panel').innerHTML=
+`🔒 Mochila sellada (${jugador.segura.length}/${max})
+<div class="slots">${seg}</div>
+🎒 Mochila común, tocá un ítem para asegurarlo
+<div class="slots">${moc}</div>
+${jugador.equipo.arma||'Sin arma'} · ${jugador.equipo.armadura||'Sin armadura'}
+ <button onclick="vender()">Vender botín</button>`}
+let ultimo=0,panelT=0;
+function paso(t){
+let dt=Math.min(.05,(t-ultimo)/1000||0);ultimo=t;
+let vx=0,vy=0;
+if(teclas.a||teclas.arrowleft)vx-=1;
+if(teclas.d||teclas.arrowright)vx+=1;
+if(teclas.w||teclas.arrowup)vy-=1;
+if(teclas.s||teclas.arrowdown)vy+=1;
+if(toque){let dx=toque.clientX-W/2,dy=toque.clientY-H/2;
+let d=Math.hypot(dx,dy);if(d>25){vx=dx/d;vy=dy/d}}
+let vel=jugador.corr>60?265:235;
+if(vx||vy){let d=Math.hypot(vx,vy);
+jugador.x+=vx/d*vel*dt;jugador.y+=vy/d*vel*dt;
+jugador.dir=vx<0?-1:1;jugador.paso+=dt*11}
+jugador.x=Math.max(30,Math.min(MUNDO.ancho-30,jugador.x));
+jugador.y=Math.max(150,Math.min(MUNDO.alto-30,jugador.y));
+if(enCampamento()){jugador.corr=Math.max(0,jugador.corr-7*dt);
+jugador.vida=Math.min(vidaMax,jugador.vida+9*dt)}
+else{let ritmo=pj.raza==='nomuerto'?.55:1.1;
+jugador.corr=Math.min(100,jugador.corr+ritmo*dt)}
+cofres.forEach(c=>{if(!c.abierto&&distancia(jugador,c)<48){
+c.abierto=true;
+let base=NOMBRES[Math.floor(Math.random()*NOMBRES.length)];
+let bonus=1+jugador.corr/100;
+let item={icono:base[0],nombre:base[1],
+valor:Math.round(base[2]*bonus*azar(.8,1.5))};
+jugador.mochila.push(item);
+avisar(item.icono+' '+item.nombre+' · vale '+item.valor);
+setTimeout(()=>{c.abierto=false;
+c.x=azar(MUNDO.campamento+150,MUNDO.ancho-100);
+c.y=azar(100,MUNDO.alto-100)},25000)}});
+if(botinSuelo&&distancia(jugador,botinSuelo)<55){
+jugador.mochila.push(...botinSuelo.items);
+avisar('🎒 Recuperaste tu botín');botinSuelo=null}
+jugador.ataque-=dt;
+guardianes.forEach(g=>{
+let d=distancia(jugador,g);
+let deteccion=(170+jugador.corr*2.4)*(pj.raza==='elfo'?.65:1);
+g.flash=Math.max(0,g.flash-dt);g.golpe-=dt;
+if(d<deteccion&&!enCampamento()){
+let dx=(jugador.x-g.x)/d,dy=(jugador.y-g.y)/d;
+g.x+=dx*118*dt;g.y+=dy*118*dt;g.dir=dx<0?-1:1;g.paso+=dt*9;
+if(d<52&&g.golpe<=0){g.golpe=.9;jugador.vida-=11;
+avisar('🗿 El guardián te golpea');
+if(jugador.vida<=0)morir()}
+if(d<105&&jugador.ataque<=0){jugador.ataque=.55;
+let daño=(jugador.equipo.arma?17:7)*(pj.raza==='orco'?1.25:1)
+*(1+jugador.corr/180);
+g.vida-=daño;g.flash=.15;
+if(g.vida<=0){jugador.oro+=Math.round(azar(15,40));
+guardar();avisar('⚔️ Guardián destruido');
+Object.assign(g,{x:azar(MUNDO.campamento+350,MUNDO.ancho-100),
+y:azar(100,MUNDO.alto-100),vida:70})}}}});
+cam.x=Math.max(0,Math.min(MUNDO.ancho-W,jugador.x-W/2));
+cam.y=Math.max(0,Math.min(MUNDO.alto-H,jugador.y-H/2));
+dibujar();
+if(t-panelT>350){panelT=t;dibujarHUD();dibujarPanel()}
+if(avisoT&&Date.now()>avisoT){
+document.getElementById('aviso').textContent='';avisoT=0}
+requestAnimationFrame(paso)}
+function dibujarHUD(){
+document.getElementById('hud').innerHTML=
+`<b>${RAZA[pj.raza]} ${pj.nombre}</b> · Nivel ${pj.nivel}
+· 🪙 ${jugador.oro} · <span id="zona">
+${enCampamento()?'🏕️ Campamento seguro':'☣️ Ruinas de Aethelion'}</span>
+<div class="barra"><div id="vida"
+style="width:${jugador.vida/vidaMax*100}%"></div></div>
+<div class="barra"><div id="corr"
+style="width:${jugador.corr}%"></div></div>
+Corrupción ${Math.floor(jugador.corr)}%
+${jugador.corr>60?'⚠️ Si morís, perdés el equipo':''}`}
+function emoji(e,x,y,tam,dir=1,salto=0){
+ctx.save();ctx.translate(x-cam.x,y-cam.y+salto);
+ctx.scale(dir,1);ctx.font=tam+'px serif';
+ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillText(e,0,0);ctx.restore()}
+function dibujar(){
+ctx.fillStyle='#241332';ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#3d2c1c';
+ctx.fillRect(-cam.x,-cam.y,MUNDO.campamento,MUNDO.alto);
+ctx.fillStyle='#2b173d';
+ctx.fillRect(MUNDO.campamento-cam.x,-cam.y,
+MUNDO.ancho-MUNDO.campamento,MUNDO.alto);
+ctx.strokeStyle='rgba(224,64,251,.35)';ctx.lineWidth=4;
+ctx.beginPath();ctx.moveTo(MUNDO.campamento-cam.x,-cam.y);
+ctx.lineTo(MUNDO.campamento-cam.x,MUNDO.alto-cam.y);ctx.stroke();
+for(let i=0;i<70;i++){let x=(i*337)%MUNDO.ancho,y=(i*191)%MUNDO.alto;
+emoji(i%3?'🪨':'🍄',x,y,25)}
+emoji('⛺',180,560,80);emoji('🔥',300,760,55);
+emoji('🧙',360,620,52);
+ctx.fillStyle='#ffe9c4';ctx.font='17px Georgia';ctx.textAlign='center';
+ctx.fillText('🏕️ CAMPAMENTO',260-cam.x,430-cam.y);
+ctx.fillStyle='#e1bee7';ctx.font='bold 25px Georgia';
+ctx.fillText('☣️ RUINAS DE AETHELION',1450-cam.x,190-cam.y);
+cofres.forEach(c=>emoji(c.abierto?'📭':'🧰',c.x,c.y,42));
+if(botinSuelo)emoji('🎒',botinSuelo.x,botinSuelo.y,48,1,
+Math.sin(Date.now()/250)*5);
+guardianes.forEach(g=>{
+emoji(g.flash>0?'💥':'🗿',g.x,g.y,58,g.dir,
+-Math.abs(Math.sin(g.paso))*7);
+ctx.fillStyle='#000';ctx.fillRect(g.x-cam.x-27,g.y-cam.y-43,54,7);
+ctx.fillStyle='#e040fb';
+ctx.fillRect(g.x-cam.x-27,g.y-cam.y-43,54*g.vida/70,7)});
+let salto=-Math.abs(Math.sin(jugador.paso))*8;
+emoji(RAZA[pj.raza],jugador.x,jugador.y,56,jugador.dir,salto);
+if(jugador.equipo.arma)
+emoji('🗡️',jugador.x+34*jugador.dir,jugador.y+8,30,jugador.dir,salto);
+ctx.fillStyle='#ffe9c4';ctx.font='bold 15px Georgia';
+ctx.textAlign='center';
+ctx.fillText(pj.nombre,jugador.x-cam.x,jugador.y-cam.y-48)}
+dibujarHUD();dibujarPanel();
+avisar('Tocá y mantené para moverte · Entrá a las ruinas a saquear');
+requestAnimationFrame(paso);
+</script></body></html>
