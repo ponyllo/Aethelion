@@ -5,80 +5,97 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:Georgia,serif;color:#e8dcc3;
-background:linear-gradient(rgba(10,3,20,.55),rgba(10,3,20,.85)),
+background:linear-gradient(rgba(10,3,20,.55),rgba(10,3,20,.88)),
 url('image.jpg') center/cover fixed,#160a26;
 display:flex;align-items:center;justify-content:center;padding:18px}
-#caja{width:min(560px,96vw);text-align:center;padding:28px 24px;
+#caja{width:min(600px,96vw);text-align:center;padding:26px 22px;
 background:linear-gradient(160deg,rgba(51,41,31,.95),rgba(20,12,6,.97));
 border:3px solid #8a5a33;border-radius:14px;
 box-shadow:0 0 45px rgba(140,50,255,.45)}
-h1{margin:0;color:#c39bff;letter-spacing:2px;font-size:27px;
+h1{margin:0;color:#c39bff;letter-spacing:2px;font-size:26px;
 text-shadow:0 0 18px #7c4dff}
-.sub{color:#d7c9ae;font-style:italic;margin:8px 0 20px;font-size:14px}
+.sub{color:#d7c9ae;font-style:italic;margin:8px 0 16px;font-size:14px}
+h2{color:#ffd9a0;font-size:16px;letter-spacing:2px;margin:18px 0 10px}
 input{width:100%;padding:12px;font-size:17px;text-align:center;
 color:#ffe9c4;background:rgba(0,0,0,.55);border:2px solid #5d4630;
 border-radius:8px;outline:none;font-family:Georgia,serif}
 input:focus{border-color:#e040fb}
-.clases{display:flex;gap:10px;margin:18px 0}
-.clase{flex:1;padding:16px 8px;cursor:pointer;border-radius:11px;
+.grilla{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.grilla.clases{grid-template-columns:repeat(3,1fr)}
+.opcion{padding:13px 6px;cursor:pointer;border-radius:11px;
 background:rgba(0,0,0,.45);border:2px solid #5d4630}
-.clase .icono{font-size:42px}
-.clase b{display:block;margin:8px 0 5px;color:#ffd9a0;font-size:15px}
-.clase span{font-size:12px;color:#cbbd9d;line-height:1.35;display:block}
-.clase.sel{border-color:#e040fb;background:rgba(74,20,140,.45);
-box-shadow:0 0 18px rgba(224,64,251,.55)}
-button{width:100%;padding:14px;font-size:17px;font-weight:bold;
-font-family:Georgia,serif;cursor:pointer;color:#fff;border-radius:9px;
-background:linear-gradient(180deg,#7b1fa2,#4a148c);
+.opcion .icono{font-size:36px}
+.opcion b{display:block;margin:6px 0 4px;color:#ffd9a0;font-size:13px}
+.opcion span{font-size:11px;color:#cbbd9d;line-height:1.3;display:block}
+.opcion.sel{border-color:#e040fb;background:rgba(74,20,140,.45);
+box-shadow:0 0 16px rgba(224,64,251,.55)}
+button{width:100%;padding:14px;margin-top:20px;font-size:17px;
+font-weight:bold;font-family:Georgia,serif;cursor:pointer;color:#fff;
+border-radius:9px;background:linear-gradient(180deg,#7b1fa2,#4a148c);
 border:2px solid #e040fb;text-shadow:0 1px 3px #000}
 #borrar{background:none;border:none;color:#ff8a80;font-size:13px;
-margin-top:12px;text-decoration:underline}
-#msg{min-height:21px;margin-top:12px;font-size:14px;color:#ff8a80}
-#tarjeta{font-size:18px;line-height:1.7;margin:10px 0 20px}
+margin-top:10px;text-decoration:underline}
+#msg{min-height:21px;margin-top:11px;font-size:14px;color:#ff8a80}
+#tarjeta{font-size:18px;line-height:1.7;margin:8px 0 18px}
 #tarjeta .icono{font-size:64px}
 </style></head><body>
 <div id="caja"></div>
 <script>
 const cuenta=localStorage.getItem('aethelion_sesion');
 if(!cuenta)location.href='index.html';
+const RAZAS={
+humano:{icono:'🧑',nombre:'Humano',desc:'+20% de oro al saquear'},
+elfo:{icono:'🧝',nombre:'Elfo Corrupto',desc:'Lo detectan de más cerca'},
+enano:{icono:'🧔',nombre:'Enano Chatarrero',desc:'+30 de vida'},
+orco:{icono:'👹',nombre:'Orco de Ceniza',desc:'+25% de daño'},
+nomuerto:{icono:'💀',nombre:'No-muerto',desc:'Corrupción sube a la mitad'},
+automata:{icono:'🤖',nombre:'Autómata',desc:'+1 slot seguro extra'}};
 const CLASES={
 arquero:{icono:'🏹',nombre:'Arquero Explorador',
-desc:'Rápido y certero. Saquea y escapa antes de que lo vean.'},
+desc:'Rápido y certero, saquea y escapa'},
 guerrero:{icono:'🪓',nombre:'Guerrero Chatarrero',
-desc:'Armadura de chatarra y fuerza bruta. Aguanta la corrupción.'},
+desc:'Fuerza bruta, aguanta todo'},
 mago:{icono:'🔮',nombre:'Mago de Reliquias',
-desc:'Usa la corrupción como arma. Poder enorme, riesgo enorme.'}};
+desc:'Usa la corrupción como arma'}};
 const clave='aethelion_pj_'+cuenta;
 let pj=null;try{pj=JSON.parse(localStorage.getItem(clave))}catch(e){}
-let elegida='arquero';
+let razaSel='humano',claseSel='arquero';
 const caja=document.getElementById('caja');
-function pantallaCrear(){
+function opciones(datos,sel,fn){
+return Object.entries(datos).map(([id,o])=>
+`<div class="opcion ${id===sel?'sel':''}" onclick="${fn}('${id}')">
+<div class="icono">${o.icono}</div><b>${o.nombre}</b>
+<span>${o.desc}</span></div>`).join('')}
+function pantallaCrear(nombre=''){
 caja.innerHTML=`<h1>CREÁ TU SAQUEADOR</h1>
 <div class="sub">Cuenta: ${cuenta} · Las ruinas no perdonan</div>
-<input id="nombre" maxlength="16" placeholder="Nombre del personaje">
-<div class="clases">${Object.entries(CLASES).map(([id,c])=>
-`<div class="clase ${id===elegida?'sel':''}" onclick="elegir('${id}')">
-<div class="icono">${c.icono}</div><b>${c.nombre}</b>
-<span>${c.desc}</span></div>`).join('')}</div>
+<input id="nombre" maxlength="16" placeholder="Nombre del personaje"
+value="${nombre}">
+<h2>RAZA</h2>
+<div class="grilla">${opciones(RAZAS,razaSel,'elegirRaza')}</div>
+<h2>CLASE</h2>
+<div class="grilla clases">${opciones(CLASES,claseSel,'elegirClase')}</div>
 <button onclick="crear()">⚔️ CREAR PERSONAJE</button>
 <div id="msg"></div>`}
-function elegir(id){elegida=id;
-let n=document.getElementById('nombre').value;
-pantallaCrear();document.getElementById('nombre').value=n}
+function nombreActual(){return document.getElementById('nombre').value}
+function elegirRaza(id){razaSel=id;pantallaCrear(nombreActual())}
+function elegirClase(id){claseSel=id;pantallaCrear(nombreActual())}
 function crear(){
-let nombre=document.getElementById('nombre').value.trim();
+let nombre=nombreActual().trim();
 if(nombre.length<3){document.getElementById('msg').textContent=
 'El nombre necesita al menos 3 letras';return}
-pj={nombre,clase:elegida,nivel:1,oro:0};
+pj={nombre,raza:razaSel,clase:claseSel,nivel:1,oro:0};
 localStorage.setItem(clave,JSON.stringify(pj));
 pantallaEntrar()}
 function pantallaEntrar(){
-let c=CLASES[pj.clase];
+let r=RAZAS[pj.raza]||RAZAS.humano,c=CLASES[pj.clase];
 caja.innerHTML=`<h1>TU SAQUEADOR</h1>
 <div class="sub">Cuenta: ${cuenta}</div>
-<div id="tarjeta"><div class="icono">${c.icono}</div>
+<div id="tarjeta"><div class="icono">${r.icono}${c.icono}</div>
 <b style="color:#ffd9a0;font-size:24px">${pj.nombre}</b><br>
-${c.nombre} · Nivel ${pj.nivel}<br>🪙 ${pj.oro} de oro</div>
+${r.nombre} · ${c.nombre}<br>
+Nivel ${pj.nivel} · 🪙 ${pj.oro} de oro<br>
+<span style="font-size:14px;color:#c39bff">${r.desc}</span></div>
 <button onclick="location.href='mundo.html'">
 ☣️ ENTRAR AL MUNDO</button>
 <button id="borrar" onclick="borrar()">Borrar personaje</button>`}
