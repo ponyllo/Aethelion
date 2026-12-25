@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruinas de Aethelion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;
+justify-content:center;font-family:Georgia,serif;color:#e8dcc3;
+background:linear-gradient(rgba(10,3,20,.45),rgba(10,3,20,.75)),
+url('image.jpg') center/cover,#160a26}
+#caja{width:min(400px,92vw);text-align:center;padding:34px 30px;
+background:linear-gradient(160deg,rgba(51,41,31,.94),rgba(20,12,6,.96));
+border:3px solid #8a5a33;border-radius:14px;
+box-shadow:0 0 45px rgba(140,50,255,.45),inset 0 0 50px rgba(0,0,0,.8)}
+h1{margin:0;font-size:34px;letter-spacing:2px;color:#c39bff;
+text-shadow:0 0 22px #7c4dff}
+.sub{color:#d7c9ae;font-style:italic;margin:8px 0 24px;font-size:14px}
+label{display:block;text-align:left;color:#ffd9a0;
+font-size:13px;margin:14px 0 5px}
+input{width:100%;padding:12px;font-size:16px;color:#ffe9c4;
+background:rgba(0,0,0,.55);border:2px solid #5d4630;
+border-radius:8px;outline:none;font-family:Georgia,serif}
+input:focus{border-color:#e040fb;box-shadow:0 0 12px rgba(224,64,251,.5)}
+button{width:100%;padding:14px;margin-top:22px;font-size:18px;
+font-family:Georgia,serif;font-weight:bold;cursor:pointer;color:#fff;
+background:linear-gradient(180deg,#7b1fa2,#4a148c);
+border:2px solid #e040fb;border-radius:9px;
+text-shadow:0 1px 3px #000}
+#crear{background:linear-gradient(180deg,#6d4c2f,#3e2723);
+border-color:#ffb300;font-size:15px;padding:11px;margin-top:12px}
+#msg{min-height:22px;margin-top:14px;font-size:14px}
+.ok{color:#a5d6a7}.error{color:#ff8a80}
+.pie{margin-top:18px;font-size:12px;color:#9c8b6d}
+</style></head><body>
+<div id="caja">
+<h1>RUINAS DE<br>AETHELION</h1>
+<div class="sub">La civilización cayó. Su tesoro quedó corrupto.</div>
+<label>Cuenta de saqueador</label>
+<input id="usuario" autocomplete="username" placeholder="Tu nombre">
+<label>Contraseña</label>
+<input id="clave" type="password" autocomplete="current-password"
+placeholder="Tu clave secreta">
+<button onclick="entrar()">⚔️ ENTRAR A LAS RUINAS</button>
+<button id="crear" onclick="crearCuenta()">Crear cuenta nueva</button>
+<div id="msg"></div>
+<div class="pie">v0.1 · Ponyllo/Aethelion</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function aviso(t,clase){$('msg').textContent=t;$('msg').className=clase}
+function datos(){let u=$('usuario').value.trim().toLowerCase();
+let c=$('clave').value;
+if(u.length<3){aviso('La cuenta necesita al menos 3 letras','error');return null}
+if(c.length<4){aviso('La contraseña necesita al menos 4 caracteres','error');return null}
+return{u,c}}
+function cuentas(){try{return JSON.parse(localStorage.getItem('aethelion_cuentas'))||{}}
+catch(e){return{}}}
+function crearCuenta(){let d=datos();if(!d)return;
+let cs=cuentas();
+if(cs[d.u]){aviso('Esa cuenta ya existe, entrá con tu contraseña','error');return}
+cs[d.u]=d.c;
+localStorage.setItem('aethelion_cuentas',JSON.stringify(cs));
+aviso('✅ Cuenta creada, saqueador '+d.u+'. Ahora entrá.','ok')}
+function entrar(){let d=datos();if(!d)return;
+let cs=cuentas();
+if(!cs[d.u]){aviso('Esa cuenta no existe. Creala primero.','error');return}
+if(cs[d.u]!==d.c){aviso('Contraseña incorrecta','error');return}
+localStorage.setItem('aethelion_sesion',d.u);
+aviso('☣️ Abriendo la puerta de Aethelion...','ok');
+setTimeout(()=>location.href='juego.html',700)}
+$('clave').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});
+let sesion=localStorage.getItem('aethelion_sesion');
+if(sesion)$('usuario').value=sesion;
+</script></body></html>
