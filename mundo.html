@@ -165,4 +165,95 @@ document.getElementById('aviso').textContent='';avisoT=0}
 requestAnimationFrame(paso)}
 hud();panel();avisar('Tocá y mantené para moverte');
 requestAnimationFrame(paso);
-</script></body></html>
+</script><script>
+let tabActual='pj';
+let btnStats=document.createElement('button');
+btnStats.textContent='📊 Personaje';
+btnStats.style.cssText='position:fixed;top:118px;right:8px;z-index:7';
+document.body.appendChild(btnStats);
+let ficha=document.createElement('div');
+ficha.style.cssText='position:fixed;inset:58px 8px 8px 8px;z-index:8;'+
+'background:linear-gradient(180deg,#2a2f3a,#14161d);'+
+'border:2px solid #8d99ae;border-radius:10px;padding:10px;'+
+'display:none;font-size:13px;color:#e8dcc3;overflow-y:auto;'+
+'box-shadow:0 8px 30px #000,inset 0 0 30px rgba(0,0,0,.7)';
+document.body.appendChild(ficha);
+function barrita(nombre,color,txt,pct){
+return nombre+' '+txt+'<div style="height:11px;background:#000;'+
+'border:1px solid #555;border-radius:3px;overflow:hidden;margin:1px 0 5px">'+
+'<div style="height:100%;width:'+Math.max(0,Math.min(100,pct))+
+'%;background:'+color+'"></div></div>'}
+function seccion(titulo,filas){
+return '<div style="background:rgba(0,0,0,.35);border:1px solid #4a5160;'+
+'border-radius:6px;padding:6px 8px;margin:6px 0">'+
+'<b style="color:#ffd9a0">'+titulo+'</b><br>'+filas+'</div>'}
+function fila(a,b,c,d){
+return '<span style="display:inline-block;width:49%">'+a+
+' <b style="float:right;margin-right:8px">'+b+'</b></span>'+
+'<span style="display:inline-block;width:49%">'+c+
+' <b style="float:right">'+d+'</b></span><br>'}
+function slotEq(icono){
+return '<div style="width:42px;height:42px;margin:3px auto;text-align:center;'+
+'font-size:23px;line-height:42px;background:rgba(0,0,0,.55);'+
+'border:1px solid #8d99ae;border-radius:5px">'+icono+'</div>'}
+function renderFicha(){
+let danoBase=j.arma?17:7;
+let dano=Math.round(danoBase*(1+j.corr/180));
+let cab='<div style="display:flex;gap:6px;margin-bottom:8px">'+
+'<button style="flex:1" onclick="tabActual=\'pj\';renderFicha()">'+
+'🧍 Personaje</button>'+
+'<button style="flex:1" onclick="tabActual=\'inv\';renderFicha()">'+
+'🎒 Inventario</button>'+
+'<button onclick="ficha.style.display=\'none\'">✕</button></div>';
+if(tabActual==='inv'){
+let items=[...j.mochila];
+let celdas='';
+for(let i=0;i<24;i++){let it=items[i];
+celdas+='<span title="'+(it?it.nombre+' · '+it.valor:'')+'" '+
+'style="display:inline-block;width:44px;height:44px;margin:2px;'+
+'text-align:center;font-size:24px;line-height:44px;border-radius:5px;'+
+'background:rgba(0,0,0,.55);border:1px solid '+
+(it?'#ffb300':'#4a5160')+'">'+(it?it.icono:'')+'</span>'}
+let sell='';
+for(let i=0;i<9;i++){let it=j.segura[i];
+sell+='<span style="display:inline-block;width:44px;height:44px;margin:2px;'+
+'text-align:center;font-size:24px;line-height:44px;border-radius:5px;'+
+'background:rgba(0,0,0,.55);border:2px solid '+
+(it?'#ffb300':'#4a5160')+'">'+(it?it.icono:'🔒')+'</span>'}
+ficha.innerHTML=cab+
+'<b style="color:#ffd9a0;font-size:16px">Inventario</b><br>'+celdas+
+seccion('🔒 Mochila sellada '+j.segura.length+'/9',sell)+
+'🪙 Oro: <b>'+j.oro+'</b> &nbsp; Peso: <b>'+
+((j.mochila.length+j.segura.length)*2)+' / 80</b>';
+return}
+ficha.innerHTML=cab+
+'<div style="text-align:center;font-size:18px;color:#ffd9a0"><b>'+
+pj.nombre+'</b></div>'+
+'<div style="text-align:center;color:#aeb8c6">'+
+(pj.raza||'autómata')+' · Nv. 1</div>'+
+barrita('CP','#f9a825',Math.ceil(j.vida)+' / '+vidaMax,j.vida/vidaMax*100)+
+barrita('HP','#c62828',Math.ceil(j.vida)+' / '+vidaMax,j.vida/vidaMax*100)+
+barrita('MP','#1565c0','100 / 100',100)+
+barrita('☣️','#8e24aa',Math.floor(j.corr)+'%',j.corr)+
+'<div style="display:flex;align-items:center;justify-content:center">'+
+'<div>'+slotEq('⛑️')+slotEq(j.arma?'🪓':'·')+slotEq('🧤')+'</div>'+
+'<div style="font-size:92px;padding:0 12px">🤖</div>'+
+'<div>'+slotEq('📿')+slotEq('🛡️')+slotEq('🥾')+'</div></div>'+
+seccion('Atributos',
+fila('STR',36,'DEX',42)+fila('CON',30,'INT',28)+
+fila('WIT',31,'MEN',26)+fila('🍀 Suerte',18,'',''))+
+seccion('Combate',
+fila('P. Atk.',dano*10,'P. Def.',176)+
+fila('M. Atk.',92,'M. Def.',141)+
+fila('Critical',135,'Speed',143)+
+fila('⚔️ Vel. Ataque',412,'🔮 Vel. Atq. Mágico',286))+
+seccion('Recolección',
+fila('🔧 Desmontar',24,'🪓 Talar',31)+
+fila('⛏️ Minar',17,'',''))+
+'<div style="text-align:center;color:#ffd54f;font-size:15px">'+
+'♻️ Rebirth <b>2</b> &nbsp; ⭐ Puntos Maestros <b>7</b></div>'}
+btnStats.onclick=()=>{
+ficha.style.display=ficha.style.display==='block'?'none':'block';
+if(ficha.style.display==='block')renderFicha()};
+</script></script>
+</body></html>
