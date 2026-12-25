@@ -1,136 +1,168 @@
-<!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8">
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,
-maximum-scale=1,user-scalable=no">
-<title>Aethelion · Mundo</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#12081f;color:#e8dcc3;
+maximum-scale=1,user-scalable=no"><title>Aethelion</title>
+<style>body{margin:0;background:#12081f;color:#e8dcc3;
 font-family:Georgia,serif;overflow:hidden}
-#hud{position:fixed;top:0;left:0;right:0;padding:8px 10px;z-index:5;
-background:linear-gradient(rgba(10,3,20,.92),rgba(10,3,20,.55))}
-#hud b{color:#ffd9a0}
-.barra{height:13px;background:rgba(0,0,0,.7);border:1px solid #8a5a33;
-border-radius:7px;overflow:hidden;margin:4px 0}
-.barra div{height:100%;transition:width .25s}
-#vida{background:linear-gradient(90deg,#c62828,#ef5350)}
-#corr{background:linear-gradient(90deg,#6a1b9a,#e040fb)}
-#zona{color:#c39bff;font-style:italic}
+#hud,#panel{position:fixed;left:0;right:0;z-index:5;padding:8px;
+background:rgba(10,3,20,.88)}#hud{top:0}#panel{bottom:0;font-size:14px}
+.barra{height:12px;background:#000;border:1px solid #8a5a33;
+border-radius:6px;overflow:hidden;margin:3px 0}
+#vida{height:100%;background:#ef5350;transition:width .2s}
+#corr{height:100%;background:#e040fb;transition:width .2s}
 canvas{display:block;width:100vw;height:100vh;touch-action:none}
-#panel{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:8px;
-background:linear-gradient(rgba(10,3,20,.55),rgba(10,3,20,.95));
-font-size:13px}
-.slots{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0}
-.slot{min-width:38px;height:38px;padding:2px;text-align:center;
-background:rgba(0,0,0,.55);border:2px solid #5d4630;border-radius:7px;
-font-size:19px;line-height:1.15}
-.slot small{display:block;font-size:8px;color:#cbbd9d}
-.seguro{border-color:#ffb300}
-#aviso{position:fixed;top:118px;left:0;right:0;text-align:center;
-z-index:6;font-size:19px;color:#ffe9c4;text-shadow:0 2px 6px #000;
-pointer-events:none}
-button{background:linear-gradient(180deg,#6d4c2f,#3e2723);color:#ffe9c4;
-border:2px solid #ffb300;border-radius:8px;padding:7px 12px;
-font-family:Georgia,serif;font-weight:bold}
+#aviso{position:fixed;top:112px;left:0;right:0;text-align:center;
+z-index:6;font-size:18px;color:#ffe9c4;text-shadow:0 2px 6px #000}
+button{background:#4a2c14;color:#ffe9c4;border:2px solid #ffb300;
+border-radius:8px;padding:7px 11px;font-family:Georgia,serif}
 </style></head><body>
 <div id="hud"></div><div id="aviso"></div>
 <canvas id="cv"></canvas><div id="panel"></div>
 <script>
 const cuenta=localStorage.getItem('aethelion_sesion');
-const clave='aethelion_pj_'+cuenta;
-let pj=null;try{pj=JSON.parse(localStorage.getItem(clave))}catch(e){}
+let pj=null;try{pj=JSON.parse(localStorage.getItem(
+'aethelion_pj_'+cuenta))}catch(e){}
 if(!cuenta||!pj)location.href='index.html';
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let W,H;function tamaño(){W=cv.width=innerWidth;H=cv.height=innerHeight}
-tamaño();addEventListener('resize',tamaño);
-// --- Sprites pintados: borra el fondo magenta y recorta 4 poses ---
-function cargarSprite(ruta){
-let sprite={frames:[],listo:false};
-let img=new Image();
-img.onload=()=>{
-let c=document.createElement('canvas');
+let W,H;function tam(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+tam();addEventListener('resize',tam);
+function sprite(ruta){let s={f:[],ok:false},img=new Image();
+img.onload=()=>{let c=document.createElement('canvas');
 c.width=img.width;c.height=img.height;
 let x=c.getContext('2d');x.drawImage(img,0,0);
-let datos=x.getImageData(0,0,c.width,c.height);
-let p=datos.data;
-for(let i=0;i<p.length;i+=4){
-if(p[i]>150&&p[i+2]>150&&p[i+1]<130)p[i+3]=0}
-x.putImageData(datos,0,0);
-let anchoFrame=Math.floor(c.width/4);
-for(let f=0;f<4;f++){
-let minX=anchoFrame,minY=c.height,maxX=0,maxY=0;
-let d=x.getImageData(f*anchoFrame,0,anchoFrame,c.height).data;
-for(let yy=0;yy<c.height;yy+=3)for(let xx=0;xx<anchoFrame;xx+=3){
-if(d[(yy*anchoFrame+xx)*4+3]>20){
-if(xx<minX)minX=xx;if(xx>maxX)maxX=xx;
-if(yy<minY)minY=yy;if(yy>maxY)maxY=yy}}
+let d=x.getImageData(0,0,c.width,c.height),p=d.data;
+for(let i=0;i<p.length;i+=4)
+if(p[i]>150&&p[i+2]>150&&p[i+1]<130)p[i+3]=0;
+x.putImageData(d,0,0);
+let af=Math.floor(c.width/4);
+for(let f=0;f<4;f++){let x0=af,y0=c.height,x1=0,y1=0;
+let dd=x.getImageData(f*af,0,af,c.height).data;
+for(let yy=0;yy<c.height;yy+=3)for(let xx=0;xx<af;xx+=3)
+if(dd[(yy*af+xx)*4+3]>20){x0=Math.min(x0,xx);x1=Math.max(x1,xx);
+y0=Math.min(y0,yy);y1=Math.max(y1,yy)}
 let fc=document.createElement('canvas');
-fc.width=Math.max(1,maxX-minX);fc.height=Math.max(1,maxY-minY);
-fc.getContext('2d').drawImage(c,
-f*anchoFrame+minX,minY,fc.width,fc.height,0,0,fc.width,fc.height);
-sprite.frames.push(fc)}
-sprite.listo=true};
-img.src=ruta;
-return sprite}
-const spriteJugador=cargarSprite('automata.jpg');
-const spriteGolem=cargarSprite('IMG-20261225-WA0013.jpg');
-function dibujarSprite(sprite,frame,x,y,alto,dir){
-if(!sprite.listo||!sprite.frames[frame])return false;
-let img=sprite.frames[frame];
-let ancho=alto*img.width/img.height;
+fc.width=Math.max(1,x1-x0);fc.height=Math.max(1,y1-y0);
+fc.getContext('2d').drawImage(c,f*af+x0,y0,fc.width,fc.height,
+0,0,fc.width,fc.height);s.f.push(fc)}
+s.ok=true};img.src=ruta;return s}
+const sJug=sprite('automata.jpg');
+const sGol=sprite('IMG-20261225-WA0013.jpg');
+function dibSpr(s,fr,x,y,alto,dir){if(!s.ok)return false;
+let im=s.f[fr],an=alto*im.width/im.height;
 ctx.save();ctx.translate(x-cam.x,y-cam.y);ctx.scale(dir,1);
-ctx.drawImage(img,-ancho/2,-alto/2,ancho,alto);
-ctx.restore();return true}
-// --- Juego ---
-const MUNDO={ancho:2400,alto:1400,campamento:520};
-let vidaMax=100+(pj.raza==='enano'?30:0);
-let jugador={x:220,y:700,vida:vidaMax,corr:0,oro:pj.oro||0,
-equipo:{arma:'🪓 Hacha de chatarra',armadura:'🦾 Placas remachadas'},
-segura:[],mochila:[],dir:1,paso:0,ataque:0,moviendo:false};
-let cam={x:0,y:0},teclas={},toque=null,botinSuelo=null;
-const NOMBRES=[['🏺','Reliquia',60],['💎','Gema corrupta',90],
-['⚙️','Engranaje antiguo',35],['📜','Plano perdido',75],
-['🪙','Bolsa de oro',45],['🔮','Orbe violeta',120],
-['⚔️','Espada rota',55],['👑','Corona menor',180]];
-let cofres=[],guardianes=[];
-function azar(a,b){return a+Math.random()*(b-a)}
-function nuevoCofre(){cofres.push({
-x:azar(MUNDO.campamento+150,MUNDO.ancho-100),
-y:azar(100,MUNDO.alto-100),abierto:false})}
-function nuevoGuardian(){guardianes.push({
-x:azar(MUNDO.campamento+300,MUNDO.ancho-100),
-y:azar(100,MUNDO.alto-100),vida:70,dir:1,paso:azar(0,9),
-golpe:0,flash:0,moviendo:false})}
-for(let i=0;i<14;i++)nuevoCofre();
-for(let i=0;i<9;i++)nuevoGuardian();
-addEventListener('keydown',e=>teclas[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>teclas[e.key.toLowerCase()]=false);
-cv.addEventListener('touchstart',e=>{toque=e.touches[0]},{passive:true});
-cv.addEventListener('touchmove',e=>{toque=e.touches[0]},{passive:true});
+ctx.drawImage(im,-an/2,-alto/2,an,alto);ctx.restore();return true}
+const AN=2400,AL=1400,CAMP=520;
+let vidaMax=100;
+let j={x:220,y:700,vida:100,corr:0,oro:pj.oro||0,arma:true,
+segura:[],mochila:[],dir:1,paso:0,ataque:0,mov:false};
+let cam={x:0,y:0},toque=null,botin=null,avisoT=0;
+const ITEMS=[['🏺','Reliquia',60],['💎','Gema corrupta',90],
+['⚙️','Engranaje',35],['📜','Plano perdido',75],
+['🔮','Orbe violeta',120],['👑','Corona menor',180]];
+const azar=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let cofres=[],golems=[];
+for(let i=0;i<14;i++)cofres.push({x:azar(CAMP+150,AN-100),
+y:azar(100,AL-100),abierto:false});
+for(let i=0;i<9;i++)golems.push({x:azar(CAMP+300,AN-100),
+y:azar(100,AL-100),vida:70,dir:1,paso:azar(0,9),golpe:0,mov:false});
+cv.addEventListener('touchstart',e=>toque=e.touches[0],{passive:true});
+cv.addEventListener('touchmove',e=>toque=e.touches[0],{passive:true});
 cv.addEventListener('touchend',()=>toque=null);
-cv.addEventListener('mousedown',e=>toque=e);
-cv.addEventListener('mousemove',e=>{if(toque)toque=e});
-addEventListener('mouseup',()=>toque=null);
-let avisoT=0;
 function avisar(t){document.getElementById('aviso').textContent=t;
 avisoT=Date.now()+2600}
-function guardar(){pj.oro=jugador.oro;
-localStorage.setItem(clave,JSON.stringify(pj))}
-function distancia(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function enCampamento(){return jugador.x<MUNDO.campamento}
-function morir(){
-let pierdeEquipo=jugador.corr>60;
-let botin=[...jugador.mochila];
-if(pierdeEquipo&&jugador.equipo.arma){
-botin.push({icono:'⚔️',nombre:jugador.equipo.arma,valor:100});
-botin.push({icono:'🛡️',nombre:jugador.equipo.armadura,valor:100});
-jugador.equipo={arma:null,armadura:null}}
-if(botin.length)botinSuelo={x:jugador.x,y:jugador.y,items:botin};
-jugador.mochila=[];jugador.vida=vidaMax;jugador.corr=0;
-jugador.x=220;jugador.y=700;
-avisar(pierdeEquipo?'💀 Moriste corrupto: perdiste hasta el equipo'
+function guardar(){pj.oro=j.oro;localStorage.setItem(
+'aethelion_pj_'+cuenta,JSON.stringify(pj))}
+const enCamp=()=>j.x<CAMP;
+function morir(){let pierde=j.corr>60,bot=[...j.mochila];
+if(pierde&&j.arma){bot.push({icono:'🪓',nombre:'Hacha',valor:100});
+j.arma=false}
+if(bot.length)botin={x:j.x,y:j.y,items:bot};
+j.mochila=[];j.vida=vidaMax;j.corr=0;j.x=220;j.y=700;
+avisar(pierde?'💀 Moriste corrupto: perdiste hasta el hacha'
 :'💀 Moriste: tu botín quedó en las ruinas')}
-function vender(){
-if(!enCampamento()){avisar('Solo podés vender en el campamento');return}
-let total=0;
-[...jugador.mochila
+function asegurar(){while(j.segura.length<9&&j.mochila.length)
+j.segura.push(j.mochila.shift());panel()}
+function vender(){if(!enCamp()){avisar('Vendé en el campamento');return}
+let t=0;[...j.mochila,...j.segura].forEach(i=>t+=i.valor);
+j.oro+=t;j.mochila=[];j.segura=[];guardar();
+avisar('🪙 Vendiste por '+t+' de oro');panel()}
+function panel(){document.getElementById('panel').innerHTML=
+'🔒 Sellada '+j.segura.length+'/9: '+
+(j.segura.map(i=>i.icono).join(' ')||'vacía')+
+'<br>🎒 Mochila: '+(j.mochila.map(i=>i.icono).join(' ')||'vacía')+
+' '+(j.arma?'🪓':'sin arma')+
+' <button onclick="asegurar()">Asegurar</button>'+
+' <button onclick="vender()">Vender</button>'}
+function hud(){document.getElementById('hud').innerHTML=
+'<b>🤖 '+pj.nombre+'</b> 🪙 '+j.oro+' '+
+(enCamp()?'🏕️ Campamento':'☣️ Ruinas')+
+'<div class="barra"><div id="vida" style="width:'+
+(j.vida/vidaMax*100)+'%"></div></div>'+
+'<div class="barra"><div id="corr" style="width:'+j.corr+
+'%"></div></div>Corrupción '+Math.floor(j.corr)+'%'+
+(j.corr>60?' ⚠️ Si morís, perdés el equipo':'')}
+function emoji(e,x,y,t){ctx.font=t+'px serif';ctx.textAlign='center';
+ctx.textBaseline='middle';ctx.fillText(e,x-cam.x,y-cam.y)}
+let ultimo=0,hudT=0;
+function paso(t){let dt=Math.min(.05,(t-ultimo)/1000||0);ultimo=t;
+let vx=0,vy=0;
+if(toque){let dx=toque.clientX-W/2,dy=toque.clientY-H/2,
+d=Math.hypot(dx,dy);if(d>25){vx=dx/d;vy=dy/d}}
+j.mov=!!(vx||vy);
+if(j.mov){j.x+=vx*240*dt;j.y+=vy*240*dt;
+if(vx)j.dir=vx<0?-1:1;j.paso+=dt*9}
+j.x=Math.max(30,Math.min(AN-30,j.x));
+j.y=Math.max(150,Math.min(AL-30,j.y));
+if(enCamp()){j.corr=Math.max(0,j.corr-7*dt);
+j.vida=Math.min(vidaMax,j.vida+9*dt)}
+else j.corr=Math.min(100,j.corr+1.1*dt);
+cofres.forEach(c=>{if(!c.abierto&&dist(j,c)<48){c.abierto=true;
+let b=ITEMS[Math.floor(Math.random()*ITEMS.length)];
+let it={icono:b[0],nombre:b[1],
+valor:Math.round(b[2]*(1+j.corr/100)*azar(.8,1.5))};
+j.mochila.push(it);avisar(it.icono+' '+it.nombre+' · '+it.valor);
+panel();setTimeout(()=>{c.abierto=false;
+c.x=azar(CAMP+150,AN-100);c.y=azar(100,AL-100)},25000)}});
+if(botin&&dist(j,botin)<55){j.mochila.push(...botin.items);
+botin=null;avisar('🎒 Recuperaste tu botín');panel()}
+j.ataque-=dt;
+golems.forEach(g=>{let d=dist(j,g);g.golpe-=dt;g.mov=false;
+if(d<170+j.corr*2.4&&!enCamp()){
+g.x+=(j.x-g.x)/d*118*dt;g.y+=(j.y-g.y)/d*118*dt;
+g.dir=j.x<g.x?-1:1;g.paso+=dt*7;g.mov=true;
+if(d<58&&g.golpe<=0){g.golpe=.9;j.vida-=11;
+avisar('🗿 El guardián te golpea');if(j.vida<=0)morir()}
+if(d<115&&j.ataque<=0){j.ataque=.55;
+g.vida-=(j.arma?17:7)*(1+j.corr/180);
+if(g.vida<=0){j.oro+=Math.round(azar(15,40));guardar();
+avisar('⚔️ Guardián destruido');
+g.x=azar(CAMP+350,AN-100);g.y=azar(100,AL-100);g.vida=70}}}});
+cam.x=Math.max(0,Math.min(AN-W,j.x-W/2));
+cam.y=Math.max(0,Math.min(AL-H,j.y-H/2));
+ctx.fillStyle='#3d2c1c';ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#2b173d';
+ctx.fillRect(CAMP-cam.x,-cam.y,AN-CAMP,AL);
+for(let i=0;i<70;i++)emoji(i%3?'🪨':'🍄',(i*337)%AN,(i*191)%AL,25);
+emoji('⛺',180,560,80);emoji('🔥',300,760,55);emoji('🧙',360,620,52);
+ctx.fillStyle='#e1bee7';ctx.font='bold 24px Georgia';
+ctx.textAlign='center';
+ctx.fillText('☣️ RUINAS DE AETHELION',1450-cam.x,190-cam.y);
+cofres.forEach(c=>emoji(c.abierto?'📭':'🧰',c.x,c.y,42));
+if(botin)emoji('🎒',botin.x,botin.y,48);
+golems.forEach(g=>{let fr=g.golpe>.55?3:
+(g.mov?Math.floor(g.paso)%2:0);
+if(!dibSpr(sGol,fr,g.x,g.y,125,g.dir))emoji('🗿',g.x,g.y,58);
+ctx.fillStyle='#000';ctx.fillRect(g.x-cam.x-27,g.y-cam.y-78,54,7);
+ctx.fillStyle='#e040fb';
+ctx.fillRect(g.x-cam.x-27,g.y-cam.y-78,54*g.vida/70,7)});
+let fr=j.ataque>.32?3:(j.mov?Math.floor(j.paso)%2:0);
+if(!dibSpr(sJug,fr,j.x,j.y,112,j.dir))emoji('🤖',j.x,j.y,56);
+ctx.fillStyle='#ffe9c4';ctx.font='bold 15px Georgia';
+ctx.fillText(pj.nombre,j.x-cam.x,j.y-cam.y-72);
+if(t-hudT>300){hudT=t;hud()}
+if(avisoT&&Date.now()>avisoT){
+document.getElementById('aviso').textContent='';avisoT=0}
+requestAnimationFrame(paso)}
+hud();panel();avisar('Tocá y mantené para moverte');
+requestAnimationFrame(paso);
+</script></body></html>
